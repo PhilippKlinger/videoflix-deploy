@@ -10,7 +10,7 @@ x-logging: &logging
 
 x-backend: &backend
   # Last digest that passed the deploy workflow; the server may be ahead via compose.override.yaml until the pin PR is merged.
-  image: ${BACKEND_IMAGE:-ghcr.io/philippklinger/videoflix-backend@sha256:0408646200410458aa0d3de39fd54ab032dfbd791d5a5e57be7b2e6dc7e2c6ae}
+  image: ${BACKEND_IMAGE:-ghcr.io/philippklinger/videoflix-backend@sha256:45d1e5707661867ca906c487ac09e6b8e50bb719d48b0e0d93e5b1595eff134e}
   env_file: [.env]
   volumes:
     - media:/app/media
@@ -119,7 +119,7 @@ services:
     networks: [internal]
 
   frontend:
-    image: ${FRONTEND_IMAGE:-ghcr.io/philippklinger/videoflix-frontend@sha256:3600fc2cdbfdc99836f707d358a1d141711d597c4ca75b8f3ad39424a0372206}
+    image: ${FRONTEND_IMAGE:-ghcr.io/philippklinger/videoflix-frontend@sha256:f23175570b3f7f9369e0f6da75fc23e2e7e8f04ccd4ab3da9dad4e073ae0726f}
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     restart: unless-stopped
