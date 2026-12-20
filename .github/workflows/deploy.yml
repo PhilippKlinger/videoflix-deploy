@@ -89,8 +89,19 @@ jobs:
             '  BatchMode yes' \
             '  IdentitiesOnly yes' \
             '  PasswordAuthentication no' \
-            '  ConnectTimeout 10' \
+            '  ConnectTimeout 15' \
+            '  ConnectionAttempts 5' \
             '  LogLevel ERROR' > "${SSH_DIR}/config"
+
+      # Own step before the deploy: if the server cannot be reached, nothing has changed there
+      # and the rollback below must not run. Only connecting is retried, never a script.
+      - name: Check SSH connection
+        env:
+          SERVICE: ${{ steps.request.outputs.service }}
+        run: |
+          set -Eeuo pipefail
+          ssh -n -F "${SSH_DIR}/config" target true ||
+            { echo "::error::No SSH connection to the server, nothing was changed. Run the job again unless a newer deploy of ${SERVICE} has succeeded since."; exit 1; }
 
       - name: Deploy image
         id: deploy

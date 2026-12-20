@@ -30,7 +30,7 @@ Sorted by what the monitors report (Videoflix · Web-App, Videoflix · API). Com
 
 **Check:** the run summary in Actions → Deploy shows the failed step (pull, start, smoke test) and whether the check after the rollback passed.
 
-**Fix:** if the rollback check passed, the server needs nothing; fix the image in the application repository, the next published image deploys again. If it failed, continue with [Regression after deploy](#regression-after-deploy).
+**Fix:** if *Check SSH connection* failed, nothing was changed: run the job again, unless a newer deploy of the same service has succeeded since (a re-run brings back its own, older digest). If the rollback check passed, the server needs nothing; fix the image in the application repository, the next published image deploys again. If it failed, continue with [Regression after deploy](#regression-after-deploy).
 
 **Way back:** none needed, the previous images are running.
 
