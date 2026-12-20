@@ -119,7 +119,7 @@ services:
     networks: [internal]
 
   frontend:
-    image: ${FRONTEND_IMAGE:-ghcr.io/philippklinger/videoflix-frontend@sha256:f23175570b3f7f9369e0f6da75fc23e2e7e8f04ccd4ab3da9dad4e073ae0726f}
+    image: ${FRONTEND_IMAGE:-ghcr.io/philippklinger/videoflix-frontend@sha256:d75fee3a57385e6340d701de5ce4c7747d4e6b9caac0c0fbade30b74b608a62a}
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     restart: unless-stopped
