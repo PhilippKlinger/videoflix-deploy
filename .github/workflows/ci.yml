@@ -24,6 +24,7 @@ concurrency:
 env:
   TRIVY_IMAGE: aquasec/trivy:0.76.1@sha256:790fd66d1697395d8693d1acaa1ea702406a20f109b6fc7bac8db623eca6c06c
   ACTIONLINT_IMAGE: rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
+  ZAP_IMAGE: zaproxy/zap-stable:2.17.1@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c
   SHELLCHECK_IMAGE: koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d
   # Host from .env.example; Django answers only hosts from ALLOWED_HOSTS
   APP_HOST: videoflix.philipp-klinger.com
@@ -172,3 +173,63 @@ jobs:
             echo "::endgroup::"
           done
           exit "${failed}"
+
+  # Passive scan only, against the stack in this runner. The network has no route outside,
+  # so a wrong address can never reach the live site. Report only, no required check.
+  zap-baseline:
+    name: ZAP baseline (report only)
+    if: github.event_name != 'push'
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Plain HTTP and the container name as host: in production Caddy does TLS and routing.
+      - name: Create .env from the template
+        run: |
+          set -Eeuo pipefail
+          cp .env.example .env
+          sed -i "s|^SECRET_KEY=$|SECRET_KEY=$(openssl rand -hex 32)|; s|^DB_PASSWORD=$|DB_PASSWORD=$(openssl rand -hex 16)|" .env
+          sed -i "s|^ALLOWED_HOSTS=.*|ALLOWED_HOSTS=videoflix.philipp-klinger.com,videoflix-web|; s|^SECURE_SSL_REDIRECT=.*|SECURE_SSL_REDIRECT=False|" .env
+
+      - name: Start stack
+        run: |
+          docker network create --internal edge
+          docker compose up -d --wait --wait-timeout 300
+
+      # -I: findings do not fail the job; a scan that could not run still does.
+      - name: Scan frontend and API
+        run: |
+          set -Eeuo pipefail
+          mkdir -m 777 zap
+          scan() {
+            docker run --rm --network edge -v "${PWD}/zap:/zap/wrk:rw" "${ZAP_IMAGE}" \
+              zap-baseline.py -I -t "$2" -w "$1.md" -r "$1.html" -z "-silent"
+          }
+          scan frontend http://videoflix-frontend:8080/
+          scan api http://videoflix-web:8000/api/health/
+          cat zap/frontend.md zap/api.md >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: zap-report
+          path: zap/
+          retention-days: 14
+
+      - name: Stop stack
+        if: always()
+        run: docker compose down --volumes
+
+  report-failure:
+    name: Report failed scheduled run
+    needs: [validate, smoke-test, image-scan]
+    if: failure() && github.event_name == 'schedule'
+    permissions:
+      issues: write
+    uses: $/.github/workflows/report-failure.yml
