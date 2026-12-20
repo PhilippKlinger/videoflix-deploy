@@ -10,7 +10,7 @@ x-logging: &logging
 
 x-backend: &backend
   # Last digest that passed the deploy workflow; the server may be ahead via compose.override.yaml until the pin PR is merged.
-  image: ${BACKEND_IMAGE:-ghcr.io/philippklinger/videoflix-backend@sha256:45d1e5707661867ca906c487ac09e6b8e50bb719d48b0e0d93e5b1595eff134e}
+  image: ${BACKEND_IMAGE:-ghcr.io/philippklinger/videoflix-backend@sha256:b07262ff37d9db81d08669e9c596ea377c33dd2bc3f8d103e78310a6936f51d2}
   env_file: [.env]
   volumes:
     - media:/app/media
