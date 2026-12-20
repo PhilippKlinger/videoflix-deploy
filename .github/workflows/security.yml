@@ -57,3 +57,11 @@ jobs:
           version: 1.31.1
           advanced-security: false
           annotations: true
+
+  report-failure:
+    name: Report failed scheduled run
+    needs: [secret-scan, workflow-lint]
+    if: failure() && github.event_name == 'schedule'
+    permissions:
+      issues: write
+    uses: $/.github/workflows/report-failure.yml
