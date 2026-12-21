@@ -18,7 +18,7 @@ Operating notes for the Videoflix stack. The [incident assistant](https://github
 
 `backup/backup.sh` writes a Postgres dump every night and a media archive once a week; a systemd timer from `backup/` runs it. Dumps are kept for 14 days, the last two media archives stay.
 
-The restore test restores the latest dump into a separate database, compares the row counts with the live database, checks that the media archive contains every file the database refers to, and drops the copy again. Live data stays untouched. `restore-test.json` records the date and result of the last run.
+The restore test restores the latest dump into a separate database, prints the row counts next to those of the live database, and drops the copy again. It fails if a checked table is empty, no video is ready, or the media archive lacks a file the database refers to. Live data stays untouched. `restore-test.json` records the date and result of the last run.
 
 ## Troubleshooting
 
