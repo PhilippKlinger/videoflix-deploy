@@ -42,3 +42,13 @@ jobs:
         uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           category: "/language:actions"
+
+  report-failure:
+    name: Report failed scheduled run
+    needs: [analyze]
+    # A job that runs into its timeout counts as cancelled, not as failed.
+    if: github.event_name == 'schedule' && !cancelled() && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled'))
+    permissions:
+      issues: write
+    # actionlint 1.7.12 rejects the "$/" syntax zizmor asks for; a job-level call checks nothing out before.
+    uses: ./.github/workflows/report-failure.yml # zizmor: ignore[self-repository]

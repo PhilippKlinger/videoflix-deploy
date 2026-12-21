@@ -1,0 +1,33 @@
+# Called by the other workflows when a scheduled run fails: nobody looks at those runs otherwise.
+# The issue is public, so it only carries the workflow name and the link to the run.
+name: Report failed scheduled run
+
+on:
+  workflow_call:
+
+permissions: {}
+
+jobs:
+  issue:
+    name: Open an issue
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open an issue unless one is open already
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TITLE: "Scheduled run failed: ${{ github.workflow }}"
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -Eeuo pipefail
+          open="$(gh issue list --label ci-failure --state open --limit 100 --json title \
+            --jq '[.[] | select(.title == env.TITLE)] | length')"
+          if [ "${open}" -gt 0 ]; then
+            echo "An open issue already reports this workflow."
+            exit 0
+          fi
+          gh label create ci-failure --color B60205 --description "A scheduled workflow run failed" --force
+          gh issue create --title "${TITLE}" --label ci-failure --body "Run: ${RUN_URL}"
