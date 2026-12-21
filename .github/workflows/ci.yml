@@ -228,7 +228,7 @@ jobs:
 
   report-failure:
     name: Report failed scheduled run
-    needs: [validate, smoke-test, image-scan]
+    needs: [validate, smoke-test, image-scan, zap-baseline]
     if: failure() && github.event_name == 'schedule'
     permissions:
       issues: write
