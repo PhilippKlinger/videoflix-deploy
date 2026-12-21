@@ -49,4 +49,5 @@ jobs:
     if: failure() && github.event_name == 'schedule'
     permissions:
       issues: write
-    uses: $/.github/workflows/report-failure.yml
+    # actionlint 1.7.12 rejects the "$/" syntax zizmor asks for; a job-level call checks nothing out before.
+    uses: ./.github/workflows/report-failure.yml # zizmor: ignore[self-repository]
