@@ -61,7 +61,8 @@ jobs:
   report-failure:
     name: Report failed scheduled run
     needs: [secret-scan, workflow-lint]
-    if: failure() && github.event_name == 'schedule'
+    # A job that runs into its timeout counts as cancelled, not as failed.
+    if: github.event_name == 'schedule' && !cancelled() && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled'))
     permissions:
       issues: write
     # actionlint 1.7.12 rejects the "$/" syntax zizmor asks for; a job-level call checks nothing out before.

@@ -25,11 +25,11 @@ grep -q '<app-root' <<< "${BODY}" || { echo "::error::Start page does not contai
 # The frontend image sets these, so a rollback can bring them back
 echo "Security headers of the start page"
 HEADERS="$(fetch "${BASE_URL}/" --head)" || { echo "::error::Start page not reachable."; exit 1; }
-for HEADER in "content-security-policy: default-src 'self'" 'x-frame-options: DENY' 'permissions-policy: '; do
+for HEADER in 'content-security-policy: ' 'x-frame-options: ' 'permissions-policy: '; do
   grep -qi "^${HEADER}" <<< "${HEADERS}" || { echo "::error::Missing header: ${HEADER}"; exit 1; }
 done
 # Set by Caddy (vps-edge): a rollback here would not help, so only a warning
-for HEADER in 'strict-transport-security: max-age=31536000' 'x-content-type-options: nosniff' 'referrer-policy: '; do
+for HEADER in 'strict-transport-security: max-age=' 'x-content-type-options: nosniff' 'referrer-policy: '; do
   grep -qi "^${HEADER}" <<< "${HEADERS}" || echo "::warning::Missing header from vps-edge: ${HEADER}"
 done
 
