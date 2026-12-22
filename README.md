@@ -7,6 +7,7 @@ Deployment configuration for [Videoflix](https://github.com/PhilippKlinger/video
 [![CodeQL](https://github.com/PhilippKlinger/videoflix-deploy/actions/workflows/codeql.yml/badge.svg)](https://github.com/PhilippKlinger/videoflix-deploy/actions/workflows/codeql.yml)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/PhilippKlinger/videoflix-deploy/badge)](https://scorecard.dev/viewer/?uri=github.com/PhilippKlinger/videoflix-deploy)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/PhilippKlinger/videoflix-deploy)](https://github.com/PhilippKlinger/videoflix-deploy/releases/latest)
 
 ## Table of Contents
 
