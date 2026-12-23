@@ -20,6 +20,42 @@ Operating notes for the Videoflix stack. The [incident assistant](https://github
 
 The restore test restores the latest dump into a separate database, prints the row counts next to those of the live database, and drops the copy again. It fails if a checked table is empty, no video is ready, or the media archive lacks a file the database refers to. Live data stays untouched. `restore-test.json` records the date and result of the last run.
 
+### Backup alert
+
+After every run `backup/report-result.sh` reports the result to a push monitor in Uptime Kuma: a failed run raises the alert at once. The monitor also expects a report every 26 hours, so a backup that never started raises it as well. The address of the monitor (`KUMA_PUSH_URL`) is set on the server only.
+
+**Limits:** Kuma runs on the same server; if the whole server is down, the [outside check](https://github.com/PhilippKlinger/vps-monitoring/blob/main/RUNBOOK.md#outside-check) of vps-monitoring reports it. After a restart Kuma waits up to 26 hours before it notices a missing report.
+
+### Restore into the live stack
+
+For a lost or damaged database or lost media files. This replaces the live data, and the site is down until the last step.
+
+**Practised:** the restore of a dump into a throwaway database, including the check that the media archive contains every file the database refers to. **Not practised:** the steps below, which replace the live database and unpack the media archive into the live volume.
+
+What to expect:
+
+- Everything written after the dump is lost, up to a day. The media archive is weekly: a video uploaded after it comes back without its files.
+- The backups are on the same server. They help after a bad deploy or deleted data, not after losing the server; a copy outside does not exist yet.
+- `.env` is not part of the backup. A new server needs it first, from the password manager, and a running [vps-edge](https://github.com/PhilippKlinger/vps-edge); [v-server-setup](https://github.com/PhilippKlinger/v-server-setup) describes the server itself.
+
+If the live database still answers, take a fresh dump first (`backup/backup.sh`) and run `backup/restore-test.sh <dump>` on the dump you want to restore.
+
+```bash
+dump=<backup-dir>/db-<time>.dump
+media=<backup-dir>/media-<time>.tar
+
+docker compose stop web worker mail-worker demo-cleanup
+docker compose up -d --wait db
+docker compose exec -T db sh -c 'dropdb -U "$POSTGRES_USER" --if-exists "$POSTGRES_DB" && createdb -U "$POSTGRES_USER" "$POSTGRES_DB"'
+docker compose exec -T db sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner --exit-on-error' < "$dump"
+docker compose run --rm -T --no-deps web tar -xf - -C /app/media < "$media"
+docker compose up -d --wait
+```
+
+Leave out the `media` line if only the database is affected. `web` applies missing migrations when it starts, so an older dump works with a newer image.
+
+**Check:** `docker compose ps` shows `web` healthy, `scripts/smoke-test.sh https://<host>` passes from another machine, a login works and a video plays.
+
 ## Troubleshooting
 
 Sorted by what the monitors report (Videoflix · Web-App, Videoflix · API). Commands run in `/srv/videoflix`. Proxy and certificate problems are in the runbook of [vps-edge](https://github.com/PhilippKlinger/vps-edge/blob/main/RUNBOOK.md#troubleshooting).
