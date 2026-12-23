@@ -22,7 +22,7 @@ Deployment configuration for [Videoflix](https://github.com/PhilippKlinger/video
 
 - Pins the backend and frontend images by digest, so one commit equals one running combination
 - Deploys one image at a time with a smoke test from outside and an automatic rollback
-- Hardened Compose stack: no public ports (the admin only through an SSH tunnel), separated networks, non-root containers, dropped capabilities, healthchecks
+- Hardened Compose stack: no public ports (the admin only through an SSH tunnel), separated networks, healthchecks; the application containers run as non-root with all capabilities dropped
 - Nightly database backup with a restore test; `restore-test.json` records the last result
 - Logs go to journald with a time limit of 14 days
 
@@ -37,8 +37,8 @@ flowchart LR
         db[(Postgres)]
         redis[(Redis)]
         worker["worker<br/>RQ, ffmpeg"]
-        mail["mail-worker<br/>RQ"]
     end
+    mail["mail-worker<br/>RQ"]
     web --> db
     web -- jobs --> redis
     redis --> worker
@@ -47,7 +47,7 @@ flowchart LR
     mail -- SMTP --> smtp([Mail provider])
 ```
 
-Caddy reaches `frontend` and `web` over the shared network `edge`; only `mail-worker` has a route outside.
+Caddy reaches `frontend` and `web` over the shared network `edge`, which has a route outside. Of the workers only `mail-worker` has one, for SMTP; the database, Redis and the ffmpeg worker have none.
 
 ## Tech stack
 
@@ -59,7 +59,7 @@ Caddy reaches `frontend` and `web` over the shared network `edge`; only `mail-wo
 ## CI and security
 
 - **Validate compose, scripts and workflows:** compose validation with the complete `.env.example`, shellcheck, actionlint
-- **Start pinned stack and check security properties:** health, app shell, no public ports, separated networks, non-root containers
+- **Start pinned stack and check security properties:** health, app shell, no public ports, separated networks, non-root application containers
 - **Scan pinned images (Trivy):** every pinned image, also weekly for vulnerabilities published later
 - **Security checks:** secret scan (gitleaks), workflow lint (zizmor), CodeQL for the workflows
 
