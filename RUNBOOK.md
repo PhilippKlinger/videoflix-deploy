@@ -20,6 +20,12 @@ Operating notes for the Videoflix stack. The [incident assistant](https://github
 
 The restore test restores the latest dump into a separate database, prints the row counts next to those of the live database, and drops the copy again. It fails if a checked table is empty, no video is ready, or the media archive lacks a file the database refers to. Live data stays untouched. `restore-test.json` records the date and result of the last run.
 
+### Backup alert
+
+After every run `backup/report-result.sh` reports the result to a push monitor in Uptime Kuma: a failed run raises the alert at once. The monitor also expects a report every 26 hours, so a backup that never started raises it as well. The address of the monitor (`KUMA_PUSH_URL`) is set on the server only.
+
+**Limits:** Kuma runs on the same server; if the whole server is down, the [outside check](https://github.com/PhilippKlinger/vps-monitoring/blob/main/RUNBOOK.md#outside-check) of vps-monitoring reports it. After a restart Kuma waits up to 26 hours before it notices a missing report.
+
 ## Troubleshooting
 
 Sorted by what the monitors report (Videoflix · Web-App, Videoflix · API). Commands run in `/srv/videoflix`. Proxy and certificate problems are in the runbook of [vps-edge](https://github.com/PhilippKlinger/vps-edge/blob/main/RUNBOOK.md#troubleshooting).

@@ -1,4 +1,4 @@
-# Copy to /etc/systemd/system/ together with the timer (see README).
+# Copy to /etc/systemd/system/ together with the timer (see RUNBOOK.md).
 [Unit]
 Description=Videoflix backup (database, weekly media)
 Requires=docker.service
@@ -7,4 +7,8 @@ After=docker.service
 [Service]
 Type=oneshot
 User=deploy
+# Sets KUMA_PUSH_URL; the backup also runs without this file
+EnvironmentFile=-/etc/videoflix-backup.env
 ExecStart=/srv/videoflix/backup/backup.sh
+# Runs after a success and after a failure
+ExecStopPost=/srv/videoflix/backup/report-result.sh
